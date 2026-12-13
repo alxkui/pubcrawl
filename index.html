@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PintPath — Google Maps Pub Crawl Planner</title>
+    <meta
+      name="description"
+      content="Plan your ideal pub crawl on Google Maps with live Google Places bar discovery, drag-and-drop stop ordering, and walking pathfinding from stop 1 to 2 to 3."
+    />
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div id="app" class="app-shell">
+      <!-- Full-bleed Google Map -->
+      <main class="map-stage" aria-label="Interactive Google Map of bars and pubs">
+        <div id="map" class="map-canvas"></div>
+
+        <!-- Top-Left Brand + Search Overlay -->
+        <header class="top-bar">
+          <div class="brand-search-card">
+            <div class="brand-lockup">
+              <span class="brand-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M17 11h1a3 3 0 0 1 0 6h-1" />
+                  <path d="M9 12v6" />
+                  <path d="M13 12v6" />
+                  <path d="M14 7.5c-1 0-1.44.5-3 .5s-2-.5-3-.5-1.72.5-2.5.5a2.5 2.5 0 0 1 0-5c.78 0 1.57.5 2.5.5S9.44 2 11 2s2 1.5 3 1.5 1.72-.5 2.5-.5a2.5 2.5 0 0 1 0 5c-.78 0-1.5-.5-2.5-.5Z" />
+                  <path d="M5 8v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V8" />
+                </svg>
+              </span>
+              <div class="brand-text">
+                <span class="brand-name">PintPath</span>
+                <span class="brand-sub">Pub Crawl Map</span>
+              </div>
+            </div>
+
+            <div class="search-divider" aria-hidden="true"></div>
+
+            <div class="search-box">
+              <svg class="search-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="8" />
+                <path d="m21 21-4.3-4.3" />
+              </svg>
+              <input
+                id="search-input"
+                type="text"
+                placeholder="Search bars or jump to a city..."
+                autocomplete="off"
+                aria-label="Search bars or cities"
+              />
+              <button
+                id="search-clear-btn"
+                class="icon-btn-subtle hidden"
+                type="button"
+                title="Clear search"
+                aria-label="Clear search"
+              >
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+                  <path d="M18 6 6 18M6 6l12 12" />
+                </svg>
+              </button>
+              <div id="search-results" class="search-dropdown hidden" role="listbox"></div>
+            </div>
+          </div>
+
+          <!-- Secondary Map Controls Pill -->
+          <div class="map-toolbar">
+            <div id="pub-count-pill" class="status-pill" title="Bars dynamically loaded in current view">
+              <span class="status-dot"></span>
+              <span id="pub-count-text">Connecting Google Maps…</span>
+            </div>
+
+            <button
+              id="refresh-area-btn"
+              class="map-action-btn hidden"
+              type="button"
+              title="Scan current map view for bars & pubs"
+            >
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" />
+                <path d="M21 3v5h-5" />
+              </svg>
+              <span>Scan here</span>
+            </button>
+
+            <button
+              id="map-style-btn"
+              class="map-action-btn"
+              type="button"
+              title="Switch Google Maps visual style"
+            >
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21" />
+                <line x1="9" y1="3" x2="9" y2="18" />
+                <line x1="15" y1="6" x2="15" y2="21" />
+              </svg>
+              <span id="map-style-label">Standard Google</span>
+            </button>
+
+            <button
+              id="locate-btn"
+              class="map-action-btn icon-only"
+              type="button"
+              title="Center on my location"
+              aria-label="Center on my location"
+            >
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="3" />
+                <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
+              </svg>
+            </button>
+
+            <button
+              id="api-key-btn"
+              class="map-action-btn icon-only"
+              type="button"
+              title="Configure Google Maps API key"
+              aria-label="Configure Google Maps API key"
+            >
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="m21 2-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0 3 3L22 7l-3-3m-3.5 3.5L19 4" />
+              </svg>
+            </button>
+          </div>
+        </header>
+
+        <!-- Onboarding Hint (visible when map is ready & no bars selected) -->
+        <div id="onboarding-hint" class="onboarding-hint hidden" role="status">
+          <span class="hint-badge">1</span>
+          <span>Click any highlighted bar on the map to start your pub crawl</span>
+        </div>
+
+        <!-- Floating Drawer Reopen Button -->
+        <button
+          id="drawer-reopen-btn"
+          class="drawer-reopen-btn hidden"
+          type="button"
+          aria-label="Open pub crawl drawer"
+        >
+          <span class="reopen-count" id="reopen-count">0</span>
+          <span class="reopen-label">Your Crawl</span>
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 18 9 12 15 6" />
+          </svg>
+        </button>
+
+        <!-- Map Legend (Bottom Left) -->
+        <div class="map-legend" aria-hidden="true">
+          <div class="legend-item">
+            <span class="legend-swatch swatch-pub"></span>
+            <span>Bar / Pub</span>
+          </div>
+          <div class="legend-item">
+            <span class="legend-swatch swatch-selected">1</span>
+            <span>Selected Stop</span>
+          </div>
+          <div class="legend-item">
+            <span class="legend-leg-pill">1→2</span>
+            <span>Walk Leg</span>
+          </div>
+        </div>
+      </main>
+
+      <!-- Right Slide-Out Pub Crawl Drawer -->
+      <aside
+        id="crawl-drawer"
+        class="crawl-drawer"
+        aria-label="Pub crawl itinerary"
+        aria-hidden="true"
+      >
+        <div class="drawer-header">
+          <div class="drawer-title-row">
+            <div class="drawer-title-wrap">
+              <input
+                id="crawl-title-input"
+                class="crawl-title-input"
+                type="text"
+                value="Belfast Pub Crawl"
+                maxlength="48"
+                aria-label="Pub crawl name"
+              />
+              <span class="edit-title-hint" title="Click title to rename">✎</span>
+            </div>
+            <button
+              id="drawer-close-btn"
+              class="icon-btn"
+              type="button"
+              title="Collapse drawer"
+              aria-label="Collapse drawer"
+            >
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="9 18 15 12 9 6" />
+              </svg>
+            </button>
+          </div>
+
+          <!-- Route Summary Metrics -->
+          <div class="route-summary" id="route-summary">
+            <div class="metric-chip">
+              <span class="metric-value" id="summary-stops">0</span>
+              <span class="metric-label">Stops</span>
+            </div>
+            <div class="metric-chip">
+              <span class="metric-value" id="summary-distance">—</span>
+              <span class="metric-label">Walk Dist</span>
+            </div>
+            <div class="metric-chip">
+              <span class="metric-value" id="summary-duration">—</span>
+              <span class="metric-label">Walk Time</span>
+            </div>
+          </div>
+
+          <!-- Route Controls -->
+          <div class="route-controls">
+            <label class="toggle-pill" title="Automatically find the shortest walking path from Stop #1">
+              <input type="checkbox" id="auto-optimize-toggle" checked />
+              <span class="toggle-track">
+                <span class="toggle-thumb"></span>
+              </span>
+              <span class="toggle-text">Auto-best path</span>
+            </label>
+
+            <label class="toggle-pill" title="Loop walking route back to Stop #1">
+              <input type="checkbox" id="round-trip-toggle" />
+              <span class="toggle-track">
+                <span class="toggle-thumb"></span>
+              </span>
+              <span class="toggle-text">Loop</span>
+            </label>
+
+            <button
+              id="optimize-now-btn"
+              class="chip-action-btn hidden"
+              type="button"
+              title="Reorder stops after #1 to minimize walking distance"
+            >
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z" />
+              </svg>
+              <span>Optimize</span>
+            </button>
+          </div>
+
+          <!-- Route Status Line -->
+          <div id="route-status-bar" class="route-status-bar hidden">
+            <span class="route-status-spinner hidden" id="route-spinner"></span>
+            <span id="route-status-text"></span>
+          </div>
+        </div>
+
+        <!-- Draggable Bar List -->
+        <div class="drawer-body">
+          <div class="drag-tip" id="drag-tip">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <circle cx="9" cy="6" r="1.2" fill="currentColor" />
+              <circle cx="15" cy="6" r="1.2" fill="currentColor" />
+              <circle cx="9" cy="12" r="1.2" fill="currentColor" />
+              <circle cx="15" cy="12" r="1.2" fill="currentColor" />
+              <circle cx="9" cy="18" r="1.2" fill="currentColor" />
+              <circle cx="15" cy="18" r="1.2" fill="currentColor" />
+            </svg>
+            <span>Drag bars to reorder • Click map pins to add more</span>
+          </div>
+
+          <ol id="crawl-list" class="crawl-list" aria-label="Selected bars in crawl order"></ol>
+
+          <div id="drawer-empty" class="drawer-empty hidden">
+            <p class="empty-title">No bars selected yet</p>
+            <p class="empty-copy">Click any amber bar pin on the map to build your crawl.</p>
+          </div>
+        </div>
+
+        <!-- Drawer Footer Actions -->
+        <div class="drawer-footer">
+          <button id="fit-route-btn" class="footer-btn secondary" type="button" title="Zoom map to fit all stops">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
+            </svg>
+            <span>Fit</span>
+          </button>
+
+          <button id="open-gmaps-btn" class="footer-btn primary" type="button" title="Open walking route in Google Maps">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="3 11 22 2 13 21 11 13 3 11" />
+            </svg>
+            <span>Open in Maps</span>
+          </button>
+
+          <button id="share-btn" class="footer-btn secondary icon-btn-footer" type="button" title="Copy shareable link & itinerary" aria-label="Copy shareable link">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="18" cy="5" r="3" />
+              <circle cx="6" cy="12" r="3" />
+              <circle cx="18" cy="19" r="3" />
+              <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
+              <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
+            </svg>
+          </button>
+
+          <button id="clear-all-btn" class="footer-btn danger-ghost" type="button" title="Clear all stops" aria-label="Clear all stops">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+            </svg>
+          </button>
+        </div>
+      </aside>
+
+      <!-- Google Maps API Key Setup Modal -->
+      <div
+        id="api-key-modal"
+        class="modal-backdrop hidden"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="api-modal-title"
+      >
+        <div class="modal-card">
+          <div class="modal-header">
+            <div class="brand-lockup">
+              <span class="brand-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M17 11h1a3 3 0 0 1 0 6h-1" />
+                  <path d="M9 12v6" />
+                  <path d="M13 12v6" />
+                  <path d="M14 7.5c-1 0-1.44.5-3 .5s-2-.5-3-.5-1.72.5-2.5.5a2.5 2.5 0 0 1 0-5c.78 0 1.57.5 2.5.5S9.44 2 11 2s2 1.5 3 1.5 1.72-.5 2.5-.5a2.5 2.5 0 0 1 0 5c-.78 0-1.5-.5-2.5-.5Z" />
+                  <path d="M5 8v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V8" />
+                </svg>
+              </span>
+              <div>
+                <h2 id="api-modal-title" class="modal-title">Connect Google Maps API</h2>
+                <p class="modal-subtitle">Load live bars on the go &amp; calculate walking routes</p>
+              </div>
+            </div>
+            <button
+              id="api-modal-close-btn"
+              class="icon-btn hidden"
+              type="button"
+              aria-label="Close settings"
+            >
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+                <path d="M18 6 6 18M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+
+          <form id="api-key-form" class="modal-form">
+            <label for="api-key-input" class="field-label">Google Maps API Key</label>
+            <input
+              id="api-key-input"
+              class="field-input"
+              type="password"
+              placeholder="AIzaSy..."
+              autocomplete="off"
+              spellcheck="false"
+            />
+            <div id="api-key-error" class="field-error hidden" role="alert"></div>
+
+            <div class="api-checklist">
+              <div class="checklist-title">Enable these 3 APIs on your Google Cloud key:</div>
+              <ul>
+                <li><strong>Maps JavaScript API</strong> — interactive map</li>
+                <li><strong>Places API (New)</strong> — auto-loads bars as you move</li>
+                <li><strong>Routes API</strong> — walking pathfinder from 1 → 2 → 3</li>
+              </ul>
+              <p class="checklist-note">
+                Stored locally in your browser only. You can also set it permanently in <code>js/config.js</code>.
+              </p>
+            </div>
+
+            <button id="api-key-submit-btn" class="modal-submit-btn" type="submit">
+              Launch Pub Crawl Map
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Toast Notifications -->
+      <div id="toast-container" class="toast-container" aria-live="polite"></div>
+    </div>
+
+    <script type="module" src="./js/app.js"></script>
+  </body>
+</html>
